@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>افتحيني لما...</title>
+  <meta name="claude:search" content="صفحة رومانسية فيها مجموعة ظروف جوابات، كل ظرف مكتوب عليه موقف ولما تفتحيه الغطا يتفتح والجواب يتفرد برسالة. فيها ظروف مقفولة بعدّاد تنازلي وظرف سري بكلمة سر. ألوان وردي وأحمر وبيج ودهبي وقلوب طايرة." />
+  <meta name="description" content="ظروف صغيرة فيها كلام ليكي 🤍" />
+
+  <!-- إعدادات عشان يتضاف على الشاشة الرئيسية كأنه تطبيق -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#c8243b" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="افتحيني" />
+
+  <!-- الخطوط من Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- خلفية القلوب اللي بتطير -->
+  <div class="bg-hearts" id="bgHearts" aria-hidden="true"></div>
+
+  <!-- ============ شاشة الترحيب ============ -->
+  <section class="welcome" id="welcome">
+    <div class="welcome-card">
+      <div class="welcome-envelope" aria-hidden="true">💌</div>
+      <p class="welcome-hi">إلى</p>
+      <h1 class="welcome-name" id="welcomeName"></h1>
+      <p class="welcome-line" id="welcomeLine"></p>
+      <button class="btn-enter" id="enterBtn" type="button">ادخلي 🤍</button>
+    </div>
+  </section>
+
+  <!-- ============ الصفحة الرئيسية ============ -->
+  <main class="main" id="main" aria-hidden="true">
+    <header class="site-header">
+      <h1 class="site-title">افتحيني لما...</h1>
+      <p class="site-sub" id="siteSub"></p>
+      <p class="site-progress" id="progress"></p>
+    </header>
+
+    <!-- هنا الظروف بتتحط بالـ JavaScript -->
+    <section class="grid" id="grid" aria-label="الظروف"></section>
+
+    <footer class="site-footer" id="footer"></footer>
+  </main>
+
+  <!-- ============ نافذة الجواب ============ -->
+  <div class="modal" id="letterModal" aria-hidden="true">
+    <div class="modal-backdrop" data-close></div>
+    <article class="letter" id="letter" role="dialog" aria-modal="true" aria-labelledby="letterTitle">
+      <button class="letter-close" id="letterClose" type="button" aria-label="قفل الجواب">✕</button>
+      <div class="letter-emoji" id="letterEmoji"></div>
+      <h2 class="letter-title" id="letterTitle"></h2>
+      <p class="letter-to" id="letterTo"></p>
+      <div class="letter-body" id="letterBody"></div>
+
+      <!-- الصورة (بتستخبى لو مش موجودة) -->
+      <figure class="letter-photo" id="letterPhoto" hidden>
+        <img id="letterImg" alt="صورة لينا 🤍" />
+      </figure>
+
+      <!-- مشغّل القرآن (لظرف النوم — بيشتغل لوحده وبيستخبى لو الملف مش موجود) -->
+      <div class="voice quran" id="quran" hidden>
+        <button class="voice-btn" id="quranBtn" type="button" aria-label="شغّلي القرآن">▶</button>
+        <div class="voice-main">
+          <div class="voice-label" id="quranLabel">📖 قرآن قبل النوم</div>
+          <div class="voice-bar" id="quranBar"><div class="voice-fill" id="quranFill"></div></div>
+        </div>
+        <span class="voice-time" id="quranTime" dir="ltr">0:00</span>
+        <audio id="quranAudio" preload="metadata"></audio>
+      </div>
+
+      <!-- مشغّل الفويس (بيستخبى لو الملف مش موجود) -->
+      <div class="voice" id="voice" hidden>
+        <button class="voice-btn" id="voiceBtn" type="button" aria-label="شغّلي الفويس">▶</button>
+        <div class="voice-main">
+          <div class="voice-label">🎙️ فويس مني ليكي</div>
+          <div class="voice-bar" id="voiceBar"><div class="voice-fill" id="voiceFill"></div></div>
+        </div>
+        <span class="voice-time" id="voiceTime" dir="ltr">0:00</span>
+        <audio id="voiceAudio" preload="metadata"></audio>
+      </div>
+
+      <p class="letter-sign" id="letterSign"></p>
+    </article>
+  </div>
+
+  <!-- ============ نافذة كلمة السر ============ -->
+  <div class="modal" id="pwModal" aria-hidden="true">
+    <div class="modal-backdrop" data-close></div>
+    <form class="pw-box" id="pwForm" role="dialog" aria-modal="true" aria-labelledby="pwTitle" autocomplete="off">
+      <button class="letter-close" id="pwClose" type="button" aria-label="قفل">✕</button>
+      <div class="pw-icon">🔐</div>
+      <h2 class="pw-title" id="pwTitle">الظرف ده محتاج كلمة سر</h2>
+      <p class="pw-hint">لو عرفتي السر... هتعرفي اللي جوه 🤍</p>
+      <input class="pw-input" id="pwInput" type="password" inputmode="numeric" placeholder="• • • • • •" aria-label="كلمة السر" />
+      <p class="pw-msg" id="pwMsg" aria-live="polite"></p>
+      <button class="btn-enter" type="submit">افتحي</button>
+    </form>
+  </div>
+
+  <!-- زرار المزيكا -->
+  <button class="music-btn" id="musicBtn" type="button" aria-label="تشغيل المزيكا" hidden>🎵</button>
+  <audio id="bgMusic" loop preload="none"></audio>
+
+  <!-- رسالة صغيرة بتظهر وتختفي -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- الترتيب مهم: data.js الأول -->
+  <script src="data.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
