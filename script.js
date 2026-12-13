@@ -156,7 +156,7 @@ function updateStatuses() {
       if (info.target) status += `<span class="countdown">${countdownHTML(info.target - now)}</span>`;
     } else if (isOpened) {
       status = `<span class="pill pill-open">اتفتح 🤍</span>`;
-    } else if (env.type === "secret") {
+    } else if (getPassword(env)) {
       status = `<span class="pill pill-secret">محتاج كلمة سر 🤫</span>`;
     }
 
@@ -195,7 +195,8 @@ async function onEnvelopeClick(env, card) {
   }
 
   // الظرف السري: لو اتفتح قبل كده مش هيطلب كلمة السر تاني
-  if (env.type === "secret" && !opened.has(env.id)) {
+  // أي ظرف ليه كلمة سر: لو اتفتح قبل كده مش هيطلبها تاني
+  if (getPassword(env) && !opened.has(env.id)) {
     openPasswordModal(env, card);
     return;
   }
@@ -416,8 +417,30 @@ const pwInput = $("#pwInput");
 const pwMsg = $("#pwMsg");
 let pwTarget = null;
 
+// كلمة سر الظرف: الظرف السري بياخدها من SITE، وأي ظرف تاني من password بتاعه
+function getPassword(env) {
+  if (env.password) return String(env.password);
+  if (env.type === "secret") return String(SITE.secretPassword);
+  return "";
+}
+
+// بيوحّد شكل الكلام عشان "12-7-2026" و "12/07/2026" و "١٢/٧/٢٠٢٦" يتقبلوا زي "12/7/2026"
+function normalizePw(text) {
+  return String(text)
+    .trim()
+    .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d))   // أرقام عربي → إنجليزي
+    .replace(/[\s\-.\\_]+/g, "/")                       // أي فاصل → /
+    .replace(/(^|\/)0+(\d)/g, "$1$2")                     // 07 → 7
+    .toLowerCase();
+}
+
 function openPasswordModal(env, card) {
   pwTarget = { env, card };
+  const pw = getPassword(env);
+  // لو كلمة السر أرقام بس، يظهر كيبورد الأرقام، غير كده يظهر الكيبورد العادي
+  pwInput.setAttribute("inputmode", /^\d+$/.test(pw) ? "numeric" : "text");
+  $("#pwTitle").textContent = env.passwordTitle || "الظرف ده محتاج كلمة سر";
+  $("#pwHint").textContent = env.passwordHint || "لو عرفتي السر... هتعرفي اللي جوه 🤍";
   pwInput.value = "";
   pwMsg.textContent = "";
   openModal(pwModal);
@@ -431,9 +454,10 @@ function closePasswordModal() {
 pwForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!pwTarget) return;
-  const guess = pwInput.value.trim();
+  const guess = normalizePw(pwInput.value);
+  const answer = normalizePw(getPassword(pwTarget.env));
 
-  if (guess === String(SITE.secretPassword).trim()) {
+  if (guess && guess === answer) {
     pwMsg.textContent = "صح 🤍";
     const { env, card } = pwTarget;
     pwInput.blur();
