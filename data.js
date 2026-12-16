@@ -154,7 +154,7 @@ const ENVELOPES = [
     image: "",
     // 🖼️ معرض الصور: الصور في فولدر gallery بالأسامي p (1).jpg و p (2).jpg ... لحد p (150).jpg
     // count = عدد الصور. لو في رقم ناقص، الصورة بتاعته بتستخبى لوحدها.
-    gallery: { folder: "gallery", count: 132, pattern: "p ({n}).jpg" },
+    gallery: { folder: "gallery", count: 140, pattern: "p ({n}).jpg" },
     password: "8122006",
     theme: "",
     type: "normal",
