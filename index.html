@@ -70,6 +70,12 @@
         <img id="letterImg" alt="صورة لينا 🤍" />
       </figure>
 
+      <!-- معرض الصور (للظرف اللي فيه gallery في data.js) -->
+      <div class="gallery" id="gallery" hidden>
+        <p class="gallery-count" id="galleryCount"></p>
+        <div class="gallery-grid" id="galleryGrid"></div>
+      </div>
+
       <!-- مشغّل القرآن (لظرف النوم — بيشتغل لوحده وبيستخبى لو الملف مش موجود) -->
       <div class="voice quran" id="quran" hidden>
         <button class="voice-btn" id="quranBtn" type="button" aria-label="شغّلي القرآن">▶</button>
@@ -113,6 +119,15 @@
   <!-- زرار المزيكا -->
   <button class="music-btn" id="musicBtn" type="button" aria-label="تشغيل المزيكا" hidden>🎵</button>
   <audio id="bgMusic" loop preload="none"></audio>
+
+  <!-- عرض الصورة كبيرة (لما تدوس على صورة في المعرض) -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="عرض الصورة" aria-hidden="true">
+    <button class="lb-close" id="lbClose" type="button" aria-label="قفل">✕</button>
+    <button class="lb-nav lb-prev" id="lbPrev" type="button" aria-label="الصورة اللي قبلها">›</button>
+    <img class="lb-img" id="lbImg" alt="" />
+    <button class="lb-nav lb-next" id="lbNext" type="button" aria-label="الصورة اللي بعدها">‹</button>
+    <div class="lb-counter" id="lbCounter" dir="ltr"></div>
+  </div>
 
   <!-- رسالة صغيرة بتظهر وتختفي -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

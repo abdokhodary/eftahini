@@ -195,8 +195,8 @@ async function onEnvelopeClick(env, card) {
   }
 
   // الظرف السري: لو اتفتح قبل كده مش هيطلب كلمة السر تاني
-  // أي ظرف ليه كلمة سر: لو اتفتح قبل كده مش هيطلبها تاني
-  if (getPassword(env) && !opened.has(env.id)) {
+  // أي ظرف ليه كلمة سر: بيطلبها كل مرة، ومش بيتفتح غير لما تتكتب صح
+  if (getPassword(env)) {
     openPasswordModal(env, card);
     return;
   }
@@ -246,6 +246,7 @@ function showLetter(env) {
   setupImage(env.image);
   setupVoice(env.voice);
   setupQuran(env);
+  setupGallery(env);
 
   letter.scrollTop = 0;
   openModal(letterModal);
@@ -259,6 +260,7 @@ function showLetter(env) {
 async function closeLetter() {
   if (!letterModal.classList.contains("show")) return;
   stopVoice();
+  closeLightbox();
   await closeModal(letterModal);
   if (currentCard) {
     currentCard.classList.remove("opening");
@@ -295,6 +297,12 @@ async function closeModal(modal) {
 }
 
 document.addEventListener("keydown", (e) => {
+  if (lightbox.classList.contains("show")) {
+    if (e.key === "Escape") closeLightbox();
+    else if (e.key === "ArrowLeft") stepLightbox(1);   // عربي: اللي بعدها على الشمال
+    else if (e.key === "ArrowRight") stepLightbox(-1);
+    return;
+  }
   if (e.key !== "Escape") return;
   if (pwModal.classList.contains("show")) closePasswordModal();
   else if (letterModal.classList.contains("show")) requestCloseLetter();
@@ -314,6 +322,113 @@ function setupImage(src) {
   photoImg.onerror = () => { photo.hidden = true; };
   photoImg.src = src;
 }
+
+/* ---------- معرض الصور ---------- */
+const gallery = $("#gallery");
+const galleryGrid = $("#galleryGrid");
+const galleryCount = $("#galleryCount");
+let galleryFor = null; // الظرف اللي المعرض متبني له دلوقتي
+
+// بيطلّع مسارات الصور: images/gallery/p (1).jpg ... لحد العدد المكتوب
+function galleryFiles(g) {
+  const folder = g.folder || "images/gallery";
+  if (Array.isArray(g.files)) return g.files.map((f) => folder + "/" + f); // أو قايمة أسامي بإيدك
+  const pattern = g.pattern || "p ({n}).jpg";
+  const list = [];
+  for (let i = 1; i <= (g.count || 0); i++) list.push(folder + "/" + pattern.replace("{n}", i));
+  return list;
+}
+
+function updateGalleryCount() {
+  const n = galleryGrid.children.length;
+  gallery.hidden = n === 0; // لو مفيش ولا صورة موجودة، المعرض كله يستخبى
+  galleryCount.textContent = `${n} صورة لينا 🤍`;
+}
+
+function setupGallery(env) {
+  if (!env.gallery) { gallery.hidden = true; return; }
+  if (galleryFor === env.id) { updateGalleryCount(); return; } // متبني قبل كده، منبنيهوش تاني
+  galleryFor = env.id;
+  galleryGrid.innerHTML = "";
+  galleryFiles(env.gallery).forEach((src, i) => {
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "g-tile";
+    tile.setAttribute("aria-label", `افتحي صورة ${i + 1}`);
+    const img = document.createElement("img");
+    img.loading = "lazy";   // الصور بتتحمّل وهي بتنزل بس، عشان الموقع يفضل سريع
+    img.decoding = "async";
+    img.alt = "";
+    img.addEventListener("load", () => tile.classList.add("loaded"));
+    img.addEventListener("error", () => { tile.remove(); updateGalleryCount(); }); // صورة مش موجودة = تستخبى
+    img.src = encodeURI(src);
+    tile.appendChild(img);
+    tile.addEventListener("click", () => openLightbox(tile));
+    galleryGrid.appendChild(tile);
+  });
+  updateGalleryCount();
+}
+
+/* ---------- عرض الصورة كبيرة ---------- */
+const lightbox = $("#lightbox");
+const lbImg = $("#lbImg");
+const lbCounter = $("#lbCounter");
+let lbIndex = 0;
+let lbDir = 1;
+const galleryTiles = () => [...galleryGrid.children];
+
+function openLightbox(tile) {
+  lbIndex = galleryTiles().indexOf(tile);
+  lbDir = 1;
+  showLightboxImage();
+  lightbox.classList.add("show");
+  lightbox.setAttribute("aria-hidden", "false");
+}
+function closeLightbox() {
+  lightbox.classList.remove("show");
+  lightbox.setAttribute("aria-hidden", "true");
+}
+function showLightboxImage() {
+  const tiles = galleryTiles();
+  if (!tiles.length) { closeLightbox(); return; }
+  lbIndex = (lbIndex + tiles.length) % tiles.length; // بعد الأخيرة يرجع للأولى
+  lbImg.src = tiles[lbIndex].querySelector("img").src;
+  lbCounter.textContent = `${lbIndex + 1} / ${tiles.length}`;
+  // نحمّل اللي قبلها واللي بعدها من دلوقتي عشان التقليب يبقى سريع
+  [lbIndex + 1, lbIndex - 1].forEach((i) => {
+    const t = tiles[(i + tiles.length) % tiles.length];
+    if (t) new Image().src = t.querySelector("img").src;
+  });
+}
+function stepLightbox(dir) {
+  lbDir = dir;
+  lbIndex += dir;
+  showLightboxImage();
+}
+// لو صورة طلعت مش موجودة وهي بتقلّب: نشيلها ونروح للي بعدها
+lbImg.addEventListener("error", () => {
+  if (!lightbox.classList.contains("show")) return;
+  const t = galleryTiles()[lbIndex];
+  if (t) t.remove();
+  updateGalleryCount();
+  if (lbDir < 0) lbIndex--;
+  showLightboxImage();
+});
+
+$("#lbNext").addEventListener("click", () => stepLightbox(1));
+$("#lbPrev").addEventListener("click", () => stepLightbox(-1));
+$("#lbClose").addEventListener("click", closeLightbox);
+lightbox.addEventListener("click", (e) => { if (e.target === lightbox) closeLightbox(); });
+
+// السحب بالصباع: يمين = الصورة اللي بعدها (عشان الموقع عربي)، شمال = اللي قبلها
+let touchX = null;
+lightbox.addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+lightbox.addEventListener("touchend", (e) => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  touchX = null;
+  if (Math.abs(dx) > 45) stepLightbox(dx > 0 ? 1 : -1);
+});
 
 /* ---------- مشغّلات الصوت: الفويس + القرآن (بيستخبوا لو الملف مش موجود) ---------- */
 const fmtTime = (t) => {

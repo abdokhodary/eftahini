@@ -40,6 +40,7 @@ const SITE = {
   - voice   : مسار الفويس (لو الملف مش موجود المشغّل بيستخبى لوحده) — أو "" لو مفيش
   - image   : مسار الصورة (لو مش موجودة بتستخبى لوحدها) — أو "" لو مفيش
   - quran   : (اختياري) مسار تلاوة قرآن بتشتغل لوحدها لما الظرف يتفتح، ومعاها quranLabel للعنوان
+  - gallery : (اختياري) معرض صور: { folder: الفولدر، count: عدد الصور، pattern: شكل الاسم و {n} مكان الرقم }
   - password: (اختياري) كلمة سر للظرف، ومعاها passwordHint للتلميح اللي بيظهر
   - theme   : شكل الظرف: "" عادي، "night" ليلي، "fun" مرح، "birthday"، "wedding"، "secret"
   - type    : "normal" عادي، "birthday" مقفول لحد عيد الميلاد، "wedding" لحد قبل الفرح، "secret" بكلمة سر
@@ -141,6 +142,20 @@ const ENVELOPES = [
     // 🔐 كلمة سر الظرف ده (بيقبل 12/7/2026 أو 12-7-2026 أو 12/07/2026)
     password: "12/7/2026",
     passwordHint: "اكتبي التاريخ اللي بيفكرنا بحاجة حلوة 🤍",
+    theme: "",
+    type: "normal",
+  },
+  {
+    id: "photos",
+    emoji: "📸",
+    title: "افتحيني لو عايزه تشوفي صورنا",
+    message: `كل صورة هنا حكاية... وفي كل حكاية إنتي أحلى حاجة فيها 🤍`,
+    voice: "audio/photos.mp3",
+    image: "",
+    // 🖼️ معرض الصور: حط الصور في فولدر images/gallery بالأسامي p (1).jpg و p (2).jpg ... لحد p (150).jpg
+    // count = عدد الصور. لو في رقم ناقص، الصورة بتاعته بتستخبى لوحدها.
+    gallery: { folder: "images/gallery", count: 128, pattern: "p ({n}).jpg" },
+    password: "8122006",
     theme: "",
     type: "normal",
   },
