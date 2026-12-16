@@ -323,13 +323,16 @@ function setupImage(src) {
   photoImg.src = src;
 }
 
-/* ---------- معرض الصور ---------- */
+/* ---------- معرض الصور (والفيديوهات) ---------- */
 const gallery = $("#gallery");
 const galleryGrid = $("#galleryGrid");
 const galleryCount = $("#galleryCount");
 let galleryFor = null; // الظرف اللي المعرض متبني له دلوقتي
 
-// بيطلّع مسارات الصور: images/gallery/p (1).jpg ... لحد العدد المكتوب
+// امتدادات الفيديو اللي بندوّر عليها لو رقم مالوش صورة: p (37).mp4 مثلًا
+const VIDEO_EXTS = ["mp4", "MP4", "mov", "MOV"];
+
+// بيطلّع مسارات الصور: gallery/p (1).jpg ... لحد العدد المكتوب
 function galleryFiles(g) {
   const folder = g.folder || "images/gallery";
   if (Array.isArray(g.files)) return g.files.map((f) => folder + "/" + f); // أو قايمة أسامي بإيدك
@@ -340,9 +343,36 @@ function galleryFiles(g) {
 }
 
 function updateGalleryCount() {
-  const n = galleryGrid.children.length;
-  gallery.hidden = n === 0; // لو مفيش ولا صورة موجودة، المعرض كله يستخبى
-  galleryCount.textContent = `${n} صورة لينا 🤍`;
+  const tiles = galleryTiles();
+  gallery.hidden = tiles.length === 0; // لو مفيش ولا حاجة موجودة، المعرض كله يستخبى
+  const videos = tiles.filter((t) => t.classList.contains("is-video")).length;
+  const photos = tiles.length - videos;
+  galleryCount.textContent = videos
+    ? `${photos} صورة و ${videos} فيديو لينا 🤍`
+    : `${photos} صورة لينا 🤍`;
+}
+
+// لو الصورة مش موجودة، نجرّب نفس الرقم كفيديو، ولو مش موجود كمان المربع يستخبى
+function tryAsVideo(tile, src) {
+  const base = src.replace(/\.[^./]+$/, "");
+  let k = 0;
+  const video = document.createElement("video");
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = "metadata";
+  video.addEventListener("loadedmetadata", () => {
+    tile.classList.add("loaded", "is-video");
+    tile.dataset.video = video.currentSrc.replace(/#.*$/, "");
+    tile.setAttribute("aria-label", "شغّلي الفيديو");
+    updateGalleryCount();
+  });
+  video.addEventListener("error", () => {
+    k++;
+    if (k < VIDEO_EXTS.length) video.src = encodeURI(base + "." + VIDEO_EXTS[k]) + "#t=0.1";
+    else { tile.remove(); updateGalleryCount(); }
+  });
+  tile.querySelector("img").replaceWith(video);
+  video.src = encodeURI(base + "." + VIDEO_EXTS[0]) + "#t=0.1"; // #t=0.1 عشان أول فريم يبان كصورة
 }
 
 function setupGallery(env) {
@@ -360,44 +390,68 @@ function setupGallery(env) {
     img.decoding = "async";
     img.alt = "";
     img.addEventListener("load", () => tile.classList.add("loaded"));
-    img.addEventListener("error", () => { tile.remove(); updateGalleryCount(); }); // صورة مش موجودة = تستخبى
+    img.addEventListener("error", () => tryAsVideo(tile, src)); // مش صورة؟ يمكن فيديو
     img.src = encodeURI(src);
     tile.appendChild(img);
-    tile.addEventListener("click", () => openLightbox(tile));
+    tile.addEventListener("click", () => {
+      if (!tile.classList.contains("loaded")) return; // لسه بيتحمّل
+      openLightbox(tile);
+    });
     galleryGrid.appendChild(tile);
   });
   updateGalleryCount();
 }
 
-/* ---------- عرض الصورة كبيرة ---------- */
+/* ---------- عرض الصورة / الفيديو كبير ---------- */
 const lightbox = $("#lightbox");
 const lbImg = $("#lbImg");
+const lbVideo = $("#lbVideo");
 const lbCounter = $("#lbCounter");
 let lbIndex = 0;
 let lbDir = 1;
 const galleryTiles = () => [...galleryGrid.children];
+const viewableTiles = () => galleryTiles().filter((t) => t.classList.contains("loaded"));
 
 function openLightbox(tile) {
-  lbIndex = galleryTiles().indexOf(tile);
+  lbIndex = viewableTiles().indexOf(tile);
   lbDir = 1;
   showLightboxImage();
   lightbox.classList.add("show");
   lightbox.setAttribute("aria-hidden", "false");
 }
 function closeLightbox() {
+  stopLightboxVideo();
   lightbox.classList.remove("show");
   lightbox.setAttribute("aria-hidden", "true");
 }
+function stopLightboxVideo() {
+  if (!lbVideo.paused) lbVideo.pause();
+  lbVideo.removeAttribute("src");
+  lbVideo.load();
+  lbVideo.hidden = true;
+}
 function showLightboxImage() {
-  const tiles = galleryTiles();
+  const tiles = viewableTiles();
   if (!tiles.length) { closeLightbox(); return; }
   lbIndex = (lbIndex + tiles.length) % tiles.length; // بعد الأخيرة يرجع للأولى
-  lbImg.src = tiles[lbIndex].querySelector("img").src;
+  const tile = tiles[lbIndex];
+  stopLightboxVideo();
+  if (tile.classList.contains("is-video")) {
+    lbImg.hidden = true;
+    lbImg.removeAttribute("src");
+    lbVideo.hidden = false;
+    lbVideo.src = tile.dataset.video;
+    lbVideo.play().catch(() => {}); // لو الموبايل منع التشغيل لوحده، هي تدوس ▶
+  } else {
+    lbImg.hidden = false;
+    lbImg.src = tile.querySelector("img").src;
+  }
   lbCounter.textContent = `${lbIndex + 1} / ${tiles.length}`;
-  // نحمّل اللي قبلها واللي بعدها من دلوقتي عشان التقليب يبقى سريع
+  // نحمّل الصور اللي قبلها واللي بعدها من دلوقتي عشان التقليب يبقى سريع
   [lbIndex + 1, lbIndex - 1].forEach((i) => {
     const t = tiles[(i + tiles.length) % tiles.length];
-    if (t) new Image().src = t.querySelector("img").src;
+    const im = t && t.querySelector("img");
+    if (im) new Image().src = im.src;
   });
 }
 function stepLightbox(dir) {
@@ -407,20 +461,25 @@ function stepLightbox(dir) {
 }
 // لو صورة طلعت مش موجودة وهي بتقلّب: نشيلها ونروح للي بعدها
 lbImg.addEventListener("error", () => {
-  if (!lightbox.classList.contains("show")) return;
-  const t = galleryTiles()[lbIndex];
+  if (!lightbox.classList.contains("show") || lbImg.hidden || !lbImg.getAttribute("src")) return;
+  const t = viewableTiles()[lbIndex];
   if (t) t.remove();
   updateGalleryCount();
   if (lbDir < 0) lbIndex--;
   showLightboxImage();
 });
+// المزيكا تقف وهي بتتفرج على فيديو، وترجع بعده
+lbVideo.addEventListener("play", syncMusicSoon);
+lbVideo.addEventListener("pause", syncMusicSoon);
+lbVideo.addEventListener("ended", syncMusicSoon);
+function syncMusicSoon() { if (typeof syncMusic === "function") syncMusic(); }
 
 $("#lbNext").addEventListener("click", () => stepLightbox(1));
 $("#lbPrev").addEventListener("click", () => stepLightbox(-1));
 $("#lbClose").addEventListener("click", closeLightbox);
 lightbox.addEventListener("click", (e) => { if (e.target === lightbox) closeLightbox(); });
 
-// السحب بالصباع: يمين = الصورة اللي بعدها (عشان الموقع عربي)، شمال = اللي قبلها
+// السحب بالصباع: يمين = اللي بعدها (عشان الموقع عربي)، شمال = اللي قبلها
 let touchX = null;
 lightbox.addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
 lightbox.addEventListener("touchend", (e) => {
@@ -636,7 +695,8 @@ function syncMusic() {
   if (!musicWanted) return;
   const quranOn = !quranPlayer.audio.paused;
   const voiceOn = !voicePlayer.audio.paused;
-  if (quranOn) {
+  const videoOn = !lbVideo.hidden && !lbVideo.paused && !lbVideo.muted;
+  if (quranOn || videoOn) {
     music.pause();
   } else {
     music.volume = voiceOn ? 0.06 : MUSIC_VOLUME;

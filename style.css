@@ -712,7 +712,31 @@ button { font-family: inherit; cursor: pointer; }
   transition: opacity 0.4s ease, transform 0.3s ease;
 }
 .g-tile.loaded img { opacity: 1; }
-.g-tile:active img { transform: scale(0.96); }
+/* الفيديو في المعرض: نفس شكل الصورة وعليه علامة ▶ */
+.g-tile video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.g-tile.is-video::after {
+  content: "▶";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  padding-left: 3px;
+  font-size: 15px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75);
+}
+.g-tile:active img, .g-tile:active video { transform: scale(0.96); }
 .g-tile:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
 /* ---------- عرض الصورة كبيرة ---------- */
