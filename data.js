@@ -152,9 +152,9 @@ const ENVELOPES = [
     message: `كل صورة هنا حكاية... وفي كل حكاية إنتي أحلى حاجة فيها 🤍`,
     voice: "audio/photos.mp3",
     image: "",
-    // 🖼️ معرض الصور: حط الصور في فولدر images/gallery بالأسامي p (1).jpg و p (2).jpg ... لحد p (150).jpg
+    // 🖼️ معرض الصور: الصور في فولدر gallery بالأسامي p (1).jpg و p (2).jpg ... لحد p (150).jpg
     // count = عدد الصور. لو في رقم ناقص، الصورة بتاعته بتستخبى لوحدها.
-    gallery: { folder: "images/gallery", count: 128, pattern: "p ({n}).jpg" },
+    gallery: { folder: "gallery", count: 132, pattern: "p ({n}).jpg" },
     password: "8122006",
     theme: "",
     type: "normal",
