@@ -352,27 +352,34 @@ function updateGalleryCount() {
     : `${photos} صورة لينا 🤍`;
 }
 
-// لو الصورة مش موجودة، نجرّب نفس الرقم كفيديو، ولو مش موجود كمان المربع يستخبى
-function tryAsVideo(tile, src) {
+// لو الصورة مش موجودة، نشوف هل في فيديو بنفس الرقم (p (37).mp4 مثلًا)
+// بنسأل السيرفر "الملف موجود؟" من غير ما نحمّله، عشان الآيفون مابيحمّلش الفيديو لوحده
+async function tryAsVideo(tile, src) {
   const base = src.replace(/\.[^./]+$/, "");
-  let k = 0;
+  for (const ext of VIDEO_EXTS) {
+    const url = encodeURI(base + "." + ext);
+    try {
+      const res = await fetch(url, { method: "HEAD", cache: "no-store" });
+      if (res.ok) { makeVideoTile(tile, url); return; }
+    } catch (e) { /* نجرّب الامتداد اللي بعده */ }
+  }
+  tile.remove(); // لا صورة ولا فيديو = المربع يستخبى
+  updateGalleryCount();
+}
+
+function makeVideoTile(tile, url) {
+  tile.classList.add("loaded", "is-video");
+  tile.dataset.video = url;
+  tile.setAttribute("aria-label", "شغّلي الفيديو");
+  // أول فريم من الفيديو كصورة (لو المتصفح بيعرضه، ولو لأ بيفضل الشكل الجاهز وعليه ▶)
   const video = document.createElement("video");
   video.muted = true;
   video.playsInline = true;
   video.preload = "metadata";
-  video.addEventListener("loadedmetadata", () => {
-    tile.classList.add("loaded", "is-video");
-    tile.dataset.video = video.currentSrc.replace(/#.*$/, "");
-    tile.setAttribute("aria-label", "شغّلي الفيديو");
-    updateGalleryCount();
-  });
-  video.addEventListener("error", () => {
-    k++;
-    if (k < VIDEO_EXTS.length) video.src = encodeURI(base + "." + VIDEO_EXTS[k]) + "#t=0.1";
-    else { tile.remove(); updateGalleryCount(); }
-  });
-  tile.querySelector("img").replaceWith(video);
-  video.src = encodeURI(base + "." + VIDEO_EXTS[0]) + "#t=0.1"; // #t=0.1 عشان أول فريم يبان كصورة
+  video.src = url + "#t=0.1";
+  const old = tile.querySelector("img, video");
+  if (old) old.replaceWith(video); else tile.appendChild(video);
+  updateGalleryCount();
 }
 
 function setupGallery(env) {
